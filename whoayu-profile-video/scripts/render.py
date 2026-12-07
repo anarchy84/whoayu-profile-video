@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,10 +31,24 @@ def stamp(frame):
     hour, minute = divmod(minute, 60)
     return f"{hour:02}:{minute:02}:{sec:02},{ms:03}"
 
-def card(path, wh, mode, font, cue, label):
+def card(path, wh, mode, font, cue, label, missing=None):
     w,h = wh
-    im = Image.new("RGBA", wh)
+    im = Image.new("RGBA", wh, (24, 30, 35, 255) if missing else (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    if missing:
+        accent = "#bae3cd"
+        d.rectangle((round(w*.15),round(h*.37),round(w*.85),round(h*.37)+4),fill=accent)
+        width = round(w*.80)
+        size = round(w*.055)
+        f = ImageFont.truetype(str(font), size)
+        while d.textlength(missing,font=f) > width and size > 16:
+            size -= 1
+            f = ImageFont.truetype(str(font), size)
+        if d.textlength(missing,font=f) > width:
+            raise ValueError("placeholder name too long")
+        d.text((w//2,round(h*.45)),missing,font=f,fill="white",anchor="mm")
+        f=ImageFont.truetype(str(font),round(w*.031))
+        d.text((w//2,round(h*.54)),"원본 필요 · 시사본",font=f,fill=accent,anchor="mm")
     if label:
         f = ImageFont.truetype(str(font), round(w*.022 if mode == "long" else w*.030))
         tx,ty = round(w*.055), round(h*(.07 if mode == "long" else .12))
@@ -98,6 +113,10 @@ def main(manifest):
     font=resolve(m["font"]) if m.get("font") else next((p for p in candidates if p.is_file()), None)
     if font is None or not font.is_file():
         raise ValueError("set font to an installed Korean font")
+    deliverable=m.get("deliverable","final")
+    if deliverable not in {"review","final"}:
+        raise ValueError("deliverable must be review or final")
+    gaps=[]
     cues=m["clips"]
     if not cues or cues[0].get("kind")!="actual":
         raise ValueError("first clip must be real moving footage (kind: actual)")
@@ -105,11 +124,20 @@ def main(manifest):
     source_durations={}
     for c in cues:
         kind=c["kind"]
-        if kind not in {"actual","archive_photo"} or not c.get("source_ref","").strip():
-            raise ValueError("each item requires kind and a reviewed source_ref")
-        src=resolve(c["source"])
-        if not src.is_file():
-            raise ValueError(f"missing source: {src}")
+        if kind not in {"actual","archive_photo","placeholder"}:
+            raise ValueError("invalid clip kind")
+        if kind=="placeholder":
+            if deliverable!="review":
+                raise ValueError("placeholder requires deliverable: review")
+            if c.get("source") or not c.get("missing","").strip() or "\n" in c["missing"] or not c.get("reason","").strip():
+                raise ValueError("placeholder requires one-line missing, reason and no source")
+            src=None
+        else:
+            if not c.get("source_ref","").strip():
+                raise ValueError("source clip requires reviewed source_ref")
+            src=resolve(c["source"])
+            if not src.is_file():
+                raise ValueError(f"missing source: {src}")
         start=float(c.get("start",0))
         duration=float(c["duration"])
         if not math.isfinite(start) or not math.isfinite(duration) or start<0 or duration<1/FPS:
@@ -121,7 +149,7 @@ def main(manifest):
             if start+frames/FPS > source_durations[src]+0.002:
                 raise ValueError(f"source shorter than cut: {src}")
         elif start!=0:
-            raise ValueError("archive photos must use start=0")
+            raise ValueError("archive photos and placeholders must use start=0")
         x,y=[float(c.get(k,0.5)) for k in ("focus_x","focus_y")]
         if not 0<=x<=1 or not 0<=y<=1:
             raise ValueError("focus must be between 0 and 1")
@@ -133,6 +161,10 @@ def main(manifest):
     duration=sum(x[3] for x in checked)/FPS
     if probe(audio,"a:0") + 0.05 < duration:
         raise ValueError("audio does not cover the timeline; adjust cuts or deliberately extend the mix")
+    audio_stats=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(audio),"-t",str(duration),"-map","0:a:0","-af","volumedetect","-vn","-f","null","-"],check=True,capture_output=True,text=True).stderr
+    peak=re.search(r"max_volume: (-?[0-9.]+) dB",audio_stats)
+    if not peak or float(peak.group(1)) < -65:
+        raise ValueError("narration is silent; check the selected voice or audio input")
     with tempfile.TemporaryDirectory(prefix=".whoayu-",dir=out.parent) as tmp:
         tmp=Path(tmp)
         offset=0
@@ -140,7 +172,10 @@ def main(manifest):
         segments=[]
         for i,(c,src,start,frames,x,y,fit) in enumerate(checked):
             png=tmp/f"{i:04}.png"
-            visible=card(png,wh,mode,font,c.get("caption",""),c.get("label",""))
+            placeholder=c["kind"]=="placeholder"
+            visible=card(png,wh,mode,font,c.get("caption",""),c.get("label",""),c["missing"] if placeholder else None)
+            if placeholder:
+                gaps.append(f"cut {i+1} {stamp(offset)}–{stamp(offset+frames)}: {c['missing']} ({c['reason']})")
             if visible:
                 subs.append(f"{len(subs)+1}\n{stamp(offset)} --> {stamp(offset+frames)}\n{visible}\n")
             offset+=frames
@@ -148,10 +183,14 @@ def main(manifest):
             segments.append(f"file '{clip.name}'")
             vf=(f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}:(iw-ow)*{x}:(ih-oh)*{y}"
                 if fit=="cover" else f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x141518")
-            a=["-loop","1","-framerate",str(FPS),"-i",src] if c["kind"]=="archive_photo" else ["-ss",start,"-i",src]
-            run(*a,"-i",png,"-filter_complex_threads","1",
-                "-filter_complex",f"[0:v]{vf},setsar=1,fps={FPS}:eof_action=pass[base];[base][1:v]overlay=format=auto[v]",
-                "-map","[v]","-frames:v",frames,"-an","-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p",clip)
+            if placeholder:
+                run("-loop","1","-framerate",FPS,"-i",png,"-vf","format=yuv420p,setsar=1",
+                    "-frames:v",frames,"-an","-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p",clip)
+            else:
+                a=["-loop","1","-framerate",str(FPS),"-i",src] if c["kind"]=="archive_photo" else ["-ss",start,"-i",src]
+                run(*a,"-i",png,"-filter_complex_threads","1",
+                    "-filter_complex",f"[0:v]{vf},setsar=1,fps={FPS}:eof_action=pass[base];[base][1:v]overlay=format=auto[v]",
+                    "-map","[v]","-frames:v",frames,"-an","-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p",clip)
             actual=probe(clip,"v:0")
             if abs(actual-frames/FPS)>0.5/FPS:
                 raise ValueError(f"rendered cut length mismatch at cut {i+1}: {actual}")
@@ -166,7 +205,9 @@ def main(manifest):
             shutil.copyfileobj(g, f)
         with srt.open("x",encoding="utf-8") as f:
             f.write("\n".join(subs))
-    print(f"{out}\n{srt}\n{w}x{h}, {duration:.3f}s")
+    print(f"{out}\n{srt}\n{w}x{h}, {duration:.3f}s · {deliverable}")
+    for gap in gaps:
+        print(gap)
 
 if __name__=="__main__":
     if len(sys.argv)!=2:

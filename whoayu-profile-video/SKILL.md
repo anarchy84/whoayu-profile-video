@@ -2,7 +2,7 @@
 name: whoayu-profile-video
 description: "Research a real person's public career from debut to the present and write or produce Korean 후아유 biography videos with real archival footage. Use for '이 사람 이력 조사해서 영상 만들어줘', '이 배우 인물 소개 롱폼/숏폼', or a biography video's script, update, or tone rewrite. Not for research alone, fiction, or private dossiers."
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # 후아유 인물소개 영상
@@ -18,7 +18,11 @@ metadata:
 
 ## 실제 인물 영상과 납품
 
+영상 요청의 기본 납품은 **실제로 재생되는 MP4**다. 일부 원본만 막혔다면 [시사본 제작 순서](references/review-workflow.md)대로 확보한 실제 영상에 내레이션과 자막을 넣어 편집하고, 미확보 컷만 표시해 시사본으로 내보낸다. 특정 클립이 막혔다는 이유로 제작 전체를 멈추지 않는다.
+
 영상 요청은 대본을 확정하기 전에 [영상 소싱 가이드](references/footage.md)에 따라 YouTube 본편·쇼츠·방송사/제작사 공식 클립을 장면별로 찾아 확인한다. 원본 링크와 인–아웃을 남기고, **참고 전용 / 앱 내 리믹스 전용 / 외부 편집 사용 가능**을 구분한다. 편집 사용 가능 소스만 승인된 원본 경로로 확보해 렌더에 넣는다. 대본만 요청한 경우에는 컷 후보 링크를 제공하고 파일은 받지 않는다.
+
+본문은 실제 영상과 [자료화면](references/visual-evidence.md)을 섞는다. 순위나 성과를 말할 땐 해당 날짜·차트의 실제 캡처, 장면 전환에는 유튜브 스틸·기사·당시 사진을 필요한 만큼 사용한다. 실제 캡처와 재구성 그래픽은 구분하며, 오프닝과 중심은 실제 움직이는 인물 영상으로 유지한다.
 
 - 첫 컷과 주요 전환에 본인 얼굴이 식별되는 실제 움직이는 영상이 필요하다. 실제 시점을 화면에 표시한다. 사진은 보조로만 사용하고 AI 얼굴·보이스 복제, 관계없는 B-roll, 시기를 속인 영상은 쓰지 않는다.
 - 팩트 출처와 사용권 장부는 별개다. 원본의 URL·제작자·촬영일·인아웃·라이선스 근거·크레딧·원음 조건을 확인한다. 공개 상태나 검색 결과가 재사용 허가는 아니다. 권리를 확인하지 못한 장면은 교체한다. 실제 영상이 부족해 렌더를 못 하면 완성이라 부르지 말고 어떤 원본이 필요한지 명시한다.

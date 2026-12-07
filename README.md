@@ -4,6 +4,12 @@
 
 > [이름] 이력 조사해서 영상 만들어줘. 데뷔부터 지금까지 보고, 연예 기자가 썰 푸는 느낌으로. 롱폼이랑 숏폼 둘 다.
 
+### v1.3: 원본이 일부 막혀도 시사 영상까지
+
+- 한 클립 때문에 멈추지 않습니다. 사용 가능한 실제 영상으로 편집을 진행하고, 대체할 수 없는 컷만 **원본 필요**로 표시해 내레이션·자막이 들어간 시사 MP4를 만듭니다.
+- 실제 영상 사이에 **순위 캡처·유튜브 스틸·당시 사진**을 근거 화면으로 배치합니다. [자료화면 가이드](whoayu-profile-video/references/visual-evidence.md)
+- [Claude에 붙여 넣을 프롬프트](whoayu-profile-video/references/copy-prompt.ko.md) · [제작 순서](whoayu-profile-video/references/review-workflow.md)
+
 ### v1.2: 유튜브·쇼츠·공식 영상 소싱
 
 - 유튜브 본편·쇼츠·공식 클립에서 인물의 실제 장면을 검색하고, 원본 URL과 사용할 구간을 컷별로 기록합니다.
