@@ -45,3 +45,9 @@ python3 whoayu-profile-video/scripts/render.py manifest.json
 렌더러는 준비된 클립·내레이션을 편집해 MP4와 SRT를 생성합니다. 조사, 영상 소스 확보, 음성 합성, 게시를 자동 실행하는 독립 앱이 아닙니다. 호스트가 웹·파일·렌더 도구를 제공하는 경우에만 각 작업을 실행할 수 있습니다.
 
 실존 인물의 사진·영상·음원은 포함하지 않습니다. 해당 미디어는 프로젝트마다 출처와 사용권을 직접 확인하세요. 이용 가능한 실제 영상이 없다면 AI 얼굴이나 사진만으로 대체한 결과를 완성본으로 부르지 않습니다.
+
+---
+
+**만든 사람: 인디해커 제스토코스트** · 기획부터 개발·영상·마케팅까지 AI로 혼자 다 하는 1인 개발자
+
+[유튜브 @jesto_cost](https://www.youtube.com/@jesto_cost) · [jestocost.kr](https://jestocost.kr/?utm_source=github&utm_medium=readme&utm_campaign=whoayu-profile-video) · [다른 무료 스킬](https://github.com/anarchy84)

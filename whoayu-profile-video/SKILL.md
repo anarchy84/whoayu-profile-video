@@ -3,6 +3,9 @@ name: whoayu-profile-video
 description: "Research a real person's public career from debut to the present and write or produce Korean 후아유 biography videos with real archival footage. Use for '이 사람 이력 조사해서 영상 만들어줘', '이 배우 인물 소개 롱폼/숏폼', or a biography video's script, update, or tone rewrite. Not for research alone, fiction, or private dossiers."
 metadata:
   version: "1.3.0"
+  author: 인디해커 제스토코스트
+  homepage: https://jestocost.kr
+  youtube: https://www.youtube.com/@jesto_cost
 ---
 
 # 후아유 인물소개 영상
